@@ -1,15 +1,30 @@
 import { useState } from 'react';
 import { createDefaultGameState } from '../domain/default-state';
+import { applyNeedEffects, getNeedStatus } from '../domain/needs';
+import { advanceMinutes, canFitInCurrentDay, formatClock, getTimePeriod } from '../domain/time';
 import type { GameState } from '../domain/types';
 
-function formatClock(totalMinutes: number): string {
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const mins = totalMinutes % 60;
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-}
-
 export default function App() {
-  const [gameState] = useState<GameState>(() => createDefaultGameState());
+  const [gameState, setGameState] = useState<GameState>(() => createDefaultGameState());
+  const timePeriod = getTimePeriod(gameState.minutes);
+
+  function handleTestAdvanceTime() {
+    setGameState((prev) => {
+      if (!canFitInCurrentDay(prev.minutes, 60)) return prev;
+      return {
+        ...prev,
+        minutes: advanceMinutes(prev.minutes, 60),
+        needs: applyNeedEffects(prev.needs, { energy: -8, hunger: -10 }),
+      };
+    });
+  }
+
+  function handleTestNormalizeBounds() {
+    setGameState((prev) => ({
+      ...prev,
+      needs: applyNeedEffects(prev.needs, { energy: 500, hunger: -500 }),
+    }));
+  }
 
   return (
     <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '1.5rem 1rem' }}>
@@ -32,7 +47,7 @@ export default function App() {
 
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-            Day {gameState.day} — {formatClock(gameState.minutes)}
+            Day {gameState.day} — {formatClock(gameState.minutes)} ({timePeriod})
           </div>
           <div style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
             Money: ${gameState.money}
@@ -58,10 +73,18 @@ export default function App() {
         >
           <h2 style={{ fontSize: '1.1rem', marginBottom: '0.75rem' }}>Needs & Skills</h2>
           <ul style={{ listStyle: 'none', display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
-            <li>Energy: {gameState.needs.energy} / 100</li>
-            <li>Hunger: {gameState.needs.hunger} / 100</li>
-            <li>Happiness: {gameState.needs.happiness} / 100</li>
-            <li>Social: {gameState.needs.social} / 100</li>
+            <li>
+              Energy: {gameState.needs.energy} / 100 ({getNeedStatus(gameState.needs.energy)})
+            </li>
+            <li>
+              Hunger: {gameState.needs.hunger} / 100 ({getNeedStatus(gameState.needs.hunger)})
+            </li>
+            <li>
+              Happiness: {gameState.needs.happiness} / 100 ({getNeedStatus(gameState.needs.happiness)})
+            </li>
+            <li>
+              Social: {gameState.needs.social} / 100 ({getNeedStatus(gameState.needs.social)})
+            </li>
           </ul>
           <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '0.75rem 0' }} />
           <ul style={{ listStyle: 'none', display: 'grid', gap: '0.4rem', fontSize: '0.95rem' }}>
@@ -104,7 +127,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* 3. Action Area */}
+        {/* 3. Action Area (Milestone 2 Test Controls) */}
         <section
           style={{
             background: 'var(--bg-surface)',
@@ -113,10 +136,38 @@ export default function App() {
             padding: '1.25rem',
           }}
         >
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Activities</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Activity system will be unlocked in Milestone 3.
+          <h2 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Activities (M2 Test)</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+            Temporary controls to verify time progression and 0–100 needs clamping.
           </p>
+          <div style={{ display: 'grid', gap: '0.5rem' }}>
+            <button
+              type="button"
+              onClick={handleTestAdvanceTime}
+              style={{
+                padding: '0.6rem 0.9rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-subtle)',
+                fontWeight: 600,
+              }}
+            >
+              Simulate +1 Hour (-8 Energy, -10 Hunger)
+            </button>
+            <button
+              type="button"
+              onClick={handleTestNormalizeBounds}
+              style={{
+                padding: '0.6rem 0.9rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-subtle)',
+                fontWeight: 600,
+              }}
+            >
+              Test Bounds (+500 Energy, -500 Hunger)
+            </button>
+          </div>
         </section>
       </div>
     </main>

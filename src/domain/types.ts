@@ -57,6 +57,9 @@ export type ActivityLogEntry = {
   title: string;
   summary: string;
   changes: string[];
+  moneyEarned?: number;
+  moneySpent?: number;
+  durationMinutes?: number;
 };
 
 export type EventChoice = {
@@ -68,10 +71,18 @@ export type EventChoice = {
   moneyDelta?: number;
 };
 
+export type EventTriggerCondition = {
+  allowedPeriods?: TimePeriod[];
+  afterActivityCategories?: ActivityCategory[];
+  minDay?: number;
+  oneTime?: boolean;
+};
+
 export type GameEvent = {
   id: string;
   title: string;
   description: string;
+  trigger?: EventTriggerCondition;
   choices: EventChoice[];
 };
 
@@ -83,6 +94,7 @@ export type DailySummaryData = {
   moneySpent: number;
   netNeedsChange: Needs;
   eventsOccurred: string[];
+  morningNote: string;
 };
 
 export type GameState = {
@@ -93,6 +105,8 @@ export type GameState = {
   money: number;
   needs: Needs;
   skills: Skills;
+  dayStartNeeds: Needs;
+  triggeredOneTimeEventIds: string[];
   activityLog: ActivityLogEntry[];
   activeEvent: GameEvent | null;
   pendingDailySummary: DailySummaryData | null;
@@ -120,3 +134,5 @@ export type PerformActivityResult =
       state: GameState;
       reason: string;
     };
+
+export type RandomProvider = () => number;

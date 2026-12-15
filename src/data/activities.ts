@@ -109,6 +109,7 @@ export const ACTIVITIES: ActivityDefinition[] = [
     },
     requirements: {
       minEnergy: 10,
+      allowedPeriods: ['Morning', 'Afternoon', 'Evening'],
     },
   },
   {
@@ -128,6 +129,21 @@ export const ACTIVITIES: ActivityDefinition[] = [
     },
     requirements: {
       minEnergy: 5,
+    },
+  },
+  {
+    id: 'sleep-night',
+    name: 'Sleep Until Morning',
+    description: 'End the current day, review your daily summary, and recover energy.',
+    category: 'rest',
+    durationMinutes: 480,
+    moneyCost: 0,
+    needEffects: {
+      energy: 75,
+    },
+    isSleep: true,
+    requirements: {
+      allowedPeriods: ['Evening', 'Night'],
     },
   },
 ];

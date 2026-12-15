@@ -28,14 +28,14 @@ export function validateActivity(
   if (allowedPeriods && allowedPeriods.length > 0 && !allowedPeriods.includes(currentPeriod)) {
     return {
       valid: false,
-      reason: `Only available in: ${allowedPeriods.join(', ')}`,
+      reason: `Only available in: ${allowedPeriods.join(', ')}.`,
     };
   }
 
   if (!activity.isSleep && !canFitInCurrentDay(state.minutes, activity.durationMinutes)) {
     return {
       valid: false,
-      reason: 'Not enough time left today (Sleep unlocks in Milestone 4).',
+      reason: 'Too late today. Time to go to sleep!',
     };
   }
 

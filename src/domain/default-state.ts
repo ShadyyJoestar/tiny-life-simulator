@@ -1,6 +1,6 @@
 import type { GameState, Needs, Skills } from './types';
 
-export const GAME_SAVE_VERSION = 1;
+export const GAME_SAVE_VERSION = 2;
 export const DEFAULT_START_MINUTES = 7 * 60; // 07:00
 export const DEFAULT_CHARACTER_NAME = 'Alex';
 export const DEFAULT_STARTING_MONEY = 50;
@@ -33,6 +33,8 @@ export function createDefaultGameState(
     money: DEFAULT_STARTING_MONEY,
     needs: { ...DEFAULT_NEEDS },
     skills: { ...DEFAULT_SKILLS },
+    dayStartNeeds: { ...DEFAULT_NEEDS },
+    triggeredOneTimeEventIds: [],
     activityLog: [
       {
         id: 'init-1',

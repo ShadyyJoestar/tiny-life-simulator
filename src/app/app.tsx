@@ -1,60 +1,49 @@
-import { useState } from 'react';
 import { ActivityList } from '../components/activity-list';
 import { CharacterSetup } from '../components/character-setup';
-import { ACTIVITIES } from '../data/activities';
-import { createDefaultGameState } from '../domain/default-state';
-import { getNeedStatus } from '../domain/needs';
-import { performActivity } from '../domain/simulation';
+import { DailySummaryModal } from '../components/daily-summary-modal';
+import { EventModal } from '../components/event-modal';
+import { NeedsPanel } from '../components/needs-panel';
+import { RoomScene } from '../components/room-scene';
 import { formatClock, getTimePeriod } from '../domain/time';
-import type {
-  ActivityDefinition,
-  GameState,
-  SimulationFeedback,
-} from '../domain/types';
+import { useGame } from '../hooks/use-game';
 
 export default function App() {
-  const [gameState, setGameState] = useState<GameState | null>(null);
-  const [feedback, setFeedback] = useState<SimulationFeedback | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const {
+    gameState,
+    activities,
+    feedback,
+    errorMessage,
+    startNewGame,
+    handleSelectActivity,
+    handleChooseEventOption,
+    handleCloseDailySummary,
+    handleResetGame,
+  } = useGame();
 
   if (!gameState) {
-    return (
-      <CharacterSetup
-        onStart={(characterName) => {
-          setGameState(createDefaultGameState(characterName));
-          setFeedback(null);
-          setErrorMessage(null);
-        }}
-      />
-    );
+    return <CharacterSetup noticeMessage={errorMessage} onStart={startNewGame} />;
   }
 
   const timePeriod = getTimePeriod(gameState.minutes);
 
-  function handleSelectActivity(activity: ActivityDefinition) {
-    if (!gameState) return;
-
-    const result = performActivity(gameState, activity);
-    if (!result.success) {
-      setErrorMessage(result.reason);
-      setFeedback(null);
-      return;
+  function onConfirmReset() {
+    const confirmed = window.confirm(
+      'Reset your saved game and start over from Day 1? This cannot be undone.'
+    );
+    if (confirmed) {
+      handleResetGame();
     }
-
-    setGameState(result.state);
-    setFeedback(result.feedback);
-    setErrorMessage(null);
   }
 
   return (
-    <main style={{ maxWidth: '1150px', margin: '0 auto', padding: '1.5rem 1rem' }}>
+    <main style={{ maxWidth: '1180px', margin: '0 auto', padding: '1.5rem 1rem 3rem' }}>
       <header
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '0.75rem',
+          gap: '0.85rem',
           marginBottom: '1.5rem',
           paddingBottom: '1rem',
           borderBottom: '1px solid var(--border-color)',
@@ -62,31 +51,41 @@ export default function App() {
       >
         <div>
           <h1 style={{ fontSize: '1.5rem' }}>Tiny Life Simulator</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Player: <strong>{gameState.characterName}</strong>{' '}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              marginTop: '0.15rem',
+              fontSize: '0.9rem',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span>
+              Character: <strong style={{ color: 'var(--text-primary)' }}>{gameState.characterName}</strong>
+            </span>
             <button
               type="button"
-              onClick={() => setGameState(null)}
+              onClick={onConfirmReset}
               style={{
-                marginLeft: '0.5rem',
-                padding: '0.15rem 0.5rem',
-                fontSize: '0.78rem',
+                padding: '0.18rem 0.55rem',
+                fontSize: '0.76rem',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--border-color)',
                 background: 'var(--bg-subtle)',
                 color: 'var(--text-secondary)',
               }}
             >
-              Change Name
+              Reset Save
             </button>
-          </p>
+          </div>
         </div>
 
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
+          <div style={{ fontWeight: 700, fontSize: '1.12rem' }}>
             Day {gameState.day} — {formatClock(gameState.minutes)} ({timePeriod})
           </div>
-          <div style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
+          <div style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '1rem' }}>
             Money: ${gameState.money}
           </div>
         </div>
@@ -95,100 +94,42 @@ export default function App() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '1rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+          gap: '1.1rem',
           alignItems: 'start',
         }}
       >
         {/* 1. Status Area */}
-        <section
-          style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-md)',
-            padding: '1.25rem',
-          }}
-        >
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '0.75rem' }}>Needs & Skills</h2>
-          <ul style={{ listStyle: 'none', display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
-            <li>
-              Energy: <strong>{gameState.needs.energy}</strong> / 100 ({getNeedStatus(gameState.needs.energy)})
-            </li>
-            <li>
-              Hunger: <strong>{gameState.needs.hunger}</strong> / 100 ({getNeedStatus(gameState.needs.hunger)})
-            </li>
-            <li>
-              Happiness: <strong>{gameState.needs.happiness}</strong> / 100 ({getNeedStatus(gameState.needs.happiness)})
-            </li>
-            <li>
-              Social: <strong>{gameState.needs.social}</strong> / 100 ({getNeedStatus(gameState.needs.social)})
-            </li>
-          </ul>
-          <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '0.75rem 0' }} />
-          <ul style={{ listStyle: 'none', display: 'grid', gap: '0.4rem', fontSize: '0.95rem' }}>
-            <li>Programming: <strong>{gameState.skills.programming}</strong></li>
-            <li>Creativity: <strong>{gameState.skills.creativity}</strong></li>
-            <li>Communication: <strong>{gameState.skills.communication}</strong></li>
-            <li>Fitness: <strong>{gameState.skills.fitness}</strong></li>
-          </ul>
-        </section>
+        <NeedsPanel needs={gameState.needs} skills={gameState.skills} />
 
-        {/* 2. World & Activity Log Area */}
-        <section
-          style={{
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-md)',
-            padding: '1.25rem',
-            display: 'grid',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.1rem', marginBottom: '0.4rem' }}>Small Apartment</h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              A quiet desk, a bed in the corner, and enough coffee to survive another day.
-            </p>
-          </div>
-
-          <div
-            style={{
-              padding: '0.85rem',
-              background: 'var(--bg-surface)',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
-            <h3 style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>Recent Activity Log</h3>
-            <ul style={{ listStyle: 'none', display: 'grid', gap: '0.45rem', fontSize: '0.83rem' }}>
-              {gameState.activityLog.slice(0, 6).map((entry) => (
-                <li
-                  key={entry.id}
-                  style={{
-                    paddingBottom: '0.4rem',
-                    borderBottom: '1px solid var(--bg-subtle)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <strong style={{ color: 'var(--text-primary)' }}>
-                    [{formatClock(entry.minutes)}] {entry.title}:
-                  </strong>{' '}
-                  {entry.summary}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {/* 2. World & Log Area */}
+        <RoomScene
+          characterName={gameState.characterName}
+          minutes={gameState.minutes}
+          activityLog={gameState.activityLog}
+        />
 
         {/* 3. Action Area */}
         <ActivityList
           state={gameState}
-          activities={ACTIVITIES}
+          activities={activities}
           feedback={feedback}
           errorMessage={errorMessage}
           onSelectActivity={handleSelectActivity}
         />
       </div>
+
+      {gameState.activeEvent && (
+        <EventModal event={gameState.activeEvent} onChoose={handleChooseEventOption} />
+      )}
+
+      {gameState.pendingDailySummary && (
+        <DailySummaryModal
+          summary={gameState.pendingDailySummary}
+          currentDay={gameState.day}
+          onContinue={handleCloseDailySummary}
+        />
+      )}
     </main>
   );
 }

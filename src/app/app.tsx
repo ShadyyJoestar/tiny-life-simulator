@@ -1,16 +1,26 @@
 import { useState } from 'react';
+import { CharacterSetup } from '../components/character-setup';
 import { createDefaultGameState } from '../domain/default-state';
 import { applyNeedEffects, getNeedStatus } from '../domain/needs';
 import { advanceMinutes, canFitInCurrentDay, formatClock, getTimePeriod } from '../domain/time';
 import type { GameState } from '../domain/types';
 
 export default function App() {
-  const [gameState, setGameState] = useState<GameState>(() => createDefaultGameState());
+  const [gameState, setGameState] = useState<GameState | null>(null);
+
+  if (!gameState) {
+    return (
+      <CharacterSetup
+        onStart={(characterName) => setGameState(createDefaultGameState(characterName))}
+      />
+    );
+  }
+
   const timePeriod = getTimePeriod(gameState.minutes);
 
   function handleTestAdvanceTime() {
     setGameState((prev) => {
-      if (!canFitInCurrentDay(prev.minutes, 60)) return prev;
+      if (!prev || !canFitInCurrentDay(prev.minutes, 60)) return prev;
       return {
         ...prev,
         minutes: advanceMinutes(prev.minutes, 60),
@@ -20,10 +30,13 @@ export default function App() {
   }
 
   function handleTestNormalizeBounds() {
-    setGameState((prev) => ({
-      ...prev,
-      needs: applyNeedEffects(prev.needs, { energy: 500, hunger: -500 }),
-    }));
+    setGameState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        needs: applyNeedEffects(prev.needs, { energy: 500, hunger: -500 }),
+      };
+    });
   }
 
   return (
@@ -41,7 +54,22 @@ export default function App() {
         <div>
           <h1 style={{ fontSize: '1.5rem' }}>Tiny Life Simulator</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Player: <strong>{gameState.characterName}</strong>
+            Player: <strong>{gameState.characterName}</strong>{' '}
+            <button
+              type="button"
+              onClick={() => setGameState(null)}
+              style={{
+                marginLeft: '0.5rem',
+                padding: '0.15rem 0.5rem',
+                fontSize: '0.78rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Change Name
+            </button>
           </p>
         </div>
 
